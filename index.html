@@ -1,55 +1,65 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f8e8ed"><title>Bella Roses | القائمة الرقمية</title></head><body><div style="font-family:Arial,sans-serif;text-align:center;padding:45px;color:#4a1423">جارٍ تحميل قائمة Bella Roses...</div><script>
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f8e8ed"><title>Bella Roses | القائمة الرقمية</title></head><body><div id="bella-loader" style="font-family:Arial,sans-serif;text-align:center;padding:45px;color:#4a1423">جارٍ تحميل قائمة Bella Roses... <span id="bella-progress">0/20</span></div><script>
 (async()=>{
-  try {
-    const names=Array.from({length:20},(_,i)=>'part-'+String(i).padStart(2,'0')+'.txt');
-    const chunks=await Promise.all(names.map(async name=>{
-      const response=await fetch('/menu-parts/'+name+'?release=20261213-5',{cache:'no-store',credentials:'same-origin'});
-      if(!response.ok) throw new Error('تعذر تحميل '+name);
-      return response.text();
-    }));
-    document.open();
-    document.write(chunks.join(''));
-    document.close();
-
-    const installBellaBrand=()=>{
-      const container=document.querySelector('.gWnX9a_container');
-      const paper=container?.querySelector('.gWnX9a_paper');
-      if(!container||!paper) return false;
-      if(container.querySelector('.bella-roses-brand')) return true;
-
-      const style=document.createElement('style');
-      style.id='bella-roses-menu-brand-style';
-      style.textContent=`
-        .gWnX9a_container>.gWnX9a_header,
-        .gWnX9a_container>.gWnX9a_footer{display:none!important}
-        .bella-roses-brand{width:100%;box-sizing:border-box;display:flex;justify-content:center;align-items:center;text-align:center;background:#f8e8ed;color:#54172d;padding:18px 12px;direction:ltr}
-        .bella-roses-brand .bella-wordmark{font-family:Georgia,'Times New Roman',serif;font-size:clamp(23px,5vw,30px);font-weight:700;letter-spacing:3px;line-height:1.15;color:#54172d}
-        .bella-roses-brand .bella-descriptor{font-family:Arial,sans-serif;font-size:10px;letter-spacing:3px;margin-top:5px;color:#8e3b58}
-        .bella-roses-brand.bottom{padding-top:20px;padding-bottom:28px}
-        body{background:#f8e8ed!important}
-      `;
-      (document.head||document.documentElement).appendChild(style);
-
-      const brand=document.createElement('div');
-      brand.className='bella-roses-brand';
-      brand.setAttribute('role','img');
-      brand.setAttribute('aria-label','BELLA ROSES Café and Restaurant');
-      brand.innerHTML='<div><div class="bella-wordmark">BELLA ROSES</div><div class="bella-descriptor">CAFÉ &amp; RESTAURANT</div></div>';
-      const bottom=brand.cloneNode(true);
-      bottom.classList.add('bottom');
-      container.insertBefore(brand,paper);
-      paper.insertAdjacentElement('afterend',bottom);
-      container.querySelectorAll('.gWnX9a_header,.gWnX9a_footer').forEach(el=>el.remove());
-      return true;
-    };
-
-    if(!installBellaBrand()){
-      const observer=new MutationObserver(()=>{if(installBellaBrand())observer.disconnect()});
-      observer.observe(document.documentElement,{childList:true,subtree:true});
-      setTimeout(()=>observer.disconnect(),15000);
-    }
-  } catch(error) {
-    document.body.innerHTML='<p dir="rtl" style="text-align:center;padding:40px;font-family:Arial">تعذر تحميل المنيو. أعد تحميل الصفحة.</p>';
-  }
+ const loader=document.getElementById('bella-loader');
+ const progress=document.getElementById('bella-progress');
+ const names=Array.from({length:20},(_,i)=>'part-'+String(i).padStart(2,'0')+'.txt');
+ const chunks=new Array(names.length);
+ let completed=0;
+ async function getPart(index){
+   let lastError;
+   for(let attempt=1;attempt<=4;attempt++){
+     try{
+       const controller=new AbortController();
+       const timer=setTimeout(()=>controller.abort(),30000);
+       const response=await fetch('/menu-parts/'+names[index]+'?release=20261213-6',{cache:'no-store',credentials:'same-origin',signal:controller.signal});
+       clearTimeout(timer);
+       if(!response.ok) throw new Error('HTTP '+response.status);
+       const value=await response.text();
+       if(!value || value.length<1000) throw new Error('ملف فارغ أو غير مكتمل');
+       chunks[index]=value;
+       completed++;
+       if(progress) progress.textContent=completed+'/20';
+       return;
+     }catch(error){
+       lastError=error;
+       await new Promise(resolve=>setTimeout(resolve,700*attempt));
+     }
+   }
+   throw new Error(names[index]+': '+(lastError?.message||'فشل الاتصال'));
+ }
+ try{
+   let next=0;
+   async function worker(){while(true){const i=next++;if(i>=names.length)return;await getPart(i);}}
+   await Promise.all(Array.from({length:3},()=>worker()));
+   const html=chunks.join('');
+   if(!html.includes('<html') || !html.includes('</html>')) throw new Error('محتوى المنيو غير مكتمل');
+   document.open();document.write(html);document.close();
+   const installBellaBrand=()=>{
+     const container=document.querySelector('.gWnX9a_container');
+     const paper=container?.querySelector('.gWnX9a_paper');
+     if(!container||!paper)return false;
+     if(container.querySelector('.bella-roses-brand'))return true;
+     const style=document.createElement('style');
+     style.id='bella-roses-menu-brand-style';
+     style.textContent=`
+       .gWnX9a_container>.gWnX9a_header,.gWnX9a_container>.gWnX9a_footer{display:none!important}
+       .bella-roses-brand{width:100%;box-sizing:border-box;display:flex;justify-content:center;align-items:center;text-align:center;background:#f8e8ed;color:#54172d;padding:18px 12px;direction:ltr}
+       .bella-roses-brand .bella-wordmark{font-family:Georgia,'Times New Roman',serif;font-size:clamp(23px,5vw,30px);font-weight:700;letter-spacing:3px;line-height:1.15;color:#54172d}
+       .bella-roses-brand .bella-descriptor{font-family:Arial,sans-serif;font-size:10px;letter-spacing:3px;margin-top:5px;color:#8e3b58}
+       .bella-roses-brand.bottom{padding-top:20px;padding-bottom:28px}
+       body{background:#f8e8ed!important}
+     `;
+     (document.head||document.documentElement).appendChild(style);
+     const brand=document.createElement('div');brand.className='bella-roses-brand';brand.setAttribute('role','img');brand.setAttribute('aria-label','BELLA ROSES Café and Restaurant');
+     brand.innerHTML='<div><div class="bella-wordmark">BELLA ROSES</div><div class="bella-descriptor">CAFÉ &amp; RESTAURANT</div></div>';
+     const bottom=brand.cloneNode(true);bottom.classList.add('bottom');
+     container.insertBefore(brand,paper);paper.insertAdjacentElement('afterend',bottom);
+     container.querySelectorAll('.gWnX9a_header,.gWnX9a_footer').forEach(el=>el.remove());
+     return true;
+   };
+   if(!installBellaBrand()){const observer=new MutationObserver(()=>{if(installBellaBrand())observer.disconnect()});observer.observe(document.documentElement,{childList:true,subtree:true});setTimeout(()=>observer.disconnect(),15000);}
+ }catch(error){
+   document.open();document.write('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="font-family:Arial;text-align:center;padding:40px;color:#54172d;background:#f8e8ed"><h3>تعذر تحميل قائمة Bella Roses</h3><p>'+String(error.message||error).replace(/[<>&]/g,'')+'</p><button onclick="location.reload()">إعادة المحاولة</button></body></html>');document.close();
+ }
 })();
 </script></body></html>
