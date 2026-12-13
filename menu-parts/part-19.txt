@@ -195,9 +195,10 @@ html .root-container,body .root-container{background-color:#f7e6e9!important;bac
  const allowed=items=>items.filter(x=>x&&x.name&&Number.isFinite(Number(x.price))&&!blocked.some(word=>clean(x.category).includes(word)));
  const imageMap=()=>{
   const map=new Map();
-  document.querySelectorAll('[data-qr-add]').forEach(btn=>{
-   const card=btn.closest('.GofyIq_item'),img=card&&card.querySelector('.fDZMyq_media');
-   if(img&&img.src)map.set(clean(btn.dataset.name),img.src);
+  document.querySelectorAll('.GofyIq_item').forEach(card=>{
+   const title=card.querySelector('.fDZMyq_title'),img=card.querySelector('.fDZMyq_media');
+   const name=title&&clean(title.textContent);
+   if(name&&img&&img.src)map.set(name,img.src);
   });
   return map;
  };
