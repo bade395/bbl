@@ -189,7 +189,7 @@ html .root-container,body .root-container{background-color:#f7e6e9!important;bac
 (()=> {
  const API='https://bella-erp.bade3.com/api/public-menu';
  const blocked=['المشروبات الساخنة','القهوة الباردة','قهوة مثلجة','قهوة مثلجه','العصائر الطازجة','المشروبات الغازية','مشروبات غازية','كوكتيل','كوكتيلات','موهيتو'];
- const clean=v=>String(v||'').replace(/[\\u200e\\u200f\\u202a-\\u202e]/g,'').replace(/\\s+/g,' ').trim();
+ const clean=v=>String(v||'').replace(/[\u200e\u200f\u202a-\u202e]/g,'').replace(/\s+/g,' ').trim();
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const money=v=>Number(v||0).toFixed(2)+' ر.س';
  const allowed=items=>items.filter(x=>x&&x.name&&Number.isFinite(Number(x.price))&&!blocked.some(word=>clean(x.category).includes(word)));
@@ -198,7 +198,7 @@ html .root-container,body .root-container{background-color:#f7e6e9!important;bac
   document.querySelectorAll('.GofyIq_item').forEach(card=>{
    const title=card.querySelector('.fDZMyq_title'),img=card.querySelector('.fDZMyq_media');
    const name=title&&clean(title.textContent);
-   if(name&&img&&img.src)map.set(name,img.src);
+   if(name&&img&&img.src)map.set(clean(name),img.src);
   });
   return map;
  };
@@ -244,7 +244,7 @@ html .root-container,body .root-container{background-color:#f7e6e9!important;bac
  };
  const load=async()=>{
   try{
-   const response=await fetch(API,{cache:'no-store'});
+   const response=await fetch(API,{headers:{'Accept':'application/json'}});
    if(!response.ok)throw new Error('تعذر الاتصال بمنيو Bella ERP');
    const payload=await response.json(),items=allowed(Array.isArray(payload.menuItems)?payload.menuItems:[]);
    if(items.length)renderItems(items);
