@@ -118,3 +118,65 @@ body{font-family:Cairo,Tajawal,Arial,sans-serif!important}
   refresh();
 })();
 </script>
+
+<script id="bella-menu-live-dom-fix-v3">
+(()=> {
+ const clean=s=>String(s||'').replace(/[\u200e\u200f\u202a-\u202e]/g,'').replace(/\s+/g,' ').trim();
+ const text=e=>clean(e&&(e.innerText||e.textContent));
+ const getTabs=()=>Array.from(document.querySelectorAll('._54Ia3G_tab'));
+ const getSections=()=>Array.from(document.querySelectorAll('.jvr85G_wrapper')).filter(s=>s.querySelector('.jvr85G_category'));
+ const paintBrand=()=>{
+   const vendor=document.querySelector('.gWnX9a_vendorTitle');
+   if(vendor){const h=vendor.querySelector('h6'),p=vendor.querySelector('p');if(h&&h.textContent!=='BELLA ROSE')h.textContent='BELLA ROSE';if(p&&p.textContent.indexOf('القائمة الرقمية')<0)p.textContent='LOUNGE & CAFÉ • القائمة الرقمية';}
+   const host=document.querySelector('.gWnX9a_headerVendor');
+   if(host&&!host.querySelector('.bella-menu-logo')){
+     const img=document.createElement('img');img.className='bella-menu-logo';img.alt='Bella Rose';
+     const source=document.querySelector('img.brandlogo');
+     if(source&&source.src)img.src=source.src;
+     else {const previous=document.querySelector('.bella-menu-logo');if(previous)return;}
+     img.style.cssText='width:62px;height:62px;object-fit:contain;border:1px solid #d7b64c;border-radius:16px;padding:4px;background:#fff';
+     host.insertBefore(img,host.firstChild);
+   }
+ };
+ const scrollToTab=tab=>{
+   const tabs=getTabs(),sections=getSections(),index=tabs.indexOf(tab);
+   const label=text(tab);
+   let section=sections.find(s=>text(s.querySelector('.jvr85G_category'))===label);
+   if(!section)section=sections.find(s=>{const name=text(s.querySelector('.jvr85G_category'));return name&&label&&(name.includes(label)||label.includes(name));});
+   if(!section&&index>=0)section=sections[index];
+   if(!section)return false;
+   tabs.forEach(t=>{const active=t===tab;t.classList.toggle('_54Ia3G_tabSelected',active);t.setAttribute('aria-selected',active?'true':'false');});
+   const sticky=document.querySelector('._54Ia3G_container');
+   const offset=(sticky?sticky.getBoundingClientRect().height:0)+24;
+   const top=window.scrollY+section.getBoundingClientRect().top-offset;
+   window.scrollTo({top:Math.max(0,top),behavior:'smooth'});
+   return true;
+ };
+ document.addEventListener('click',ev=>{
+   const tab=ev.target&&ev.target.closest&&ev.target.closest('._54Ia3G_tab');
+   if(!tab)return;
+   if(scrollToTab(tab)){ev.preventDefault();ev.stopPropagation();}
+ },true);
+ const refresh=()=>{
+   paintBrand();
+   const tabs=getTabs(),sections=getSections();
+   if(tabs.length&&sections.length){
+     tabs.forEach((tab,i)=>{tab.setAttribute('role','button');tab.style.cursor='pointer';tab.setAttribute('aria-label','انتقل إلى قسم '+text(tab));});
+     let current=0,best=Infinity;
+     const sticky=document.querySelector('._54Ia3G_container');
+     const edge=(sticky?sticky.getBoundingClientRect().bottom:0)+30;
+     sections.forEach((s,i)=>{const d=Math.abs(s.getBoundingClientRect().top-edge);if(s.getBoundingClientRect().top<=edge+8&&d<best){best=d;current=i;}});
+     if(tabs[current])tabs.forEach((t,i)=>t.classList.toggle('_54Ia3G_tabSelected',i===current));
+   }
+ };
+ let queued=false;
+ const schedule=()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;refresh();});};
+ const observer=new MutationObserver(schedule);
+ observer.observe(document.documentElement,{childList:true,subtree:true});
+ window.addEventListener('scroll',schedule,{passive:true});
+ window.addEventListener('resize',schedule,{passive:true});
+ let attempts=0;
+ const retry=()=>{refresh();if((!getTabs().length||!getSections().length)&&attempts++<40)setTimeout(retry,250);};
+ retry();
+})();
+</script>
