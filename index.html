@@ -1,28 +1,54 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f8e8ed"><title>Bella Roses | القائمة الرقمية</title></head><body><div id="bella-loader" style="font-family:Arial,sans-serif;text-align:center;padding:45px;color:#4a1423">جارٍ تحميل قائمة Bella Roses... <span id="bella-progress">0/20</span></div><script>
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f8e8ed">
+<title>Bella Roses | القائمة الرقمية</title>
+<style>
+html,body{margin:0;min-height:100%;background:#f8e8ed}
+#bella-loader{font-family:Arial,sans-serif;text-align:center;padding:36px 16px;color:#54172d}
+#bella-loader small{display:block;margin-top:9px;color:#8e3b58}
+#bella-bar{width:min(260px,80vw);height:4px;background:#ead0d9;border-radius:9px;margin:16px auto;overflow:hidden}
+#bella-bar i{display:block;width:0;height:100%;background:#8e3b58;transition:width .2s}
+</style>
+</head>
+<body>
+<div id="bella-loader">جارٍ فتح قائمة Bella Roses... <b id="bella-progress">0/20</b><div id="bella-bar"><i id="bella-fill"></i></div><small>يتم عرض القائمة تدريجيًا أثناء التحميل</small></div>
+<script>
 (async()=>{
- const loader=document.getElementById('bella-loader');
- const progress=document.getElementById('bella-progress');
  const names=Array.from({length:20},(_,i)=>'part-'+String(i).padStart(2,'0')+'.txt');
  const chunks=new Array(names.length);
- let completed=0;
+ let completed=0,nextToWrite=0,documentStarted=false,documentFinished=false;
+ const progress=document.getElementById('bella-progress');
+ const fill=document.getElementById('bella-fill');
+ function flushReady(){
+   if(!documentStarted && chunks[0]!==undefined){document.open();documentStarted=true;}
+   while(documentStarted && nextToWrite<chunks.length && chunks[nextToWrite]!==undefined){
+     document.write(chunks[nextToWrite]);
+     chunks[nextToWrite]=null;
+     nextToWrite++;
+   }
+   if(nextToWrite===chunks.length && !documentFinished){
+     document.close();documentFinished=true;
+   }
+ }
  async function getPart(index){
    let lastError;
    for(let attempt=1;attempt<=4;attempt++){
      try{
-       const controller=new AbortController();
-       const timer=setTimeout(()=>controller.abort(),30000);
-       const response=await fetch('/menu-parts/'+names[index]+'?release=20261213-6',{cache:'force-cache',credentials:'same-origin',signal:controller.signal});
-       clearTimeout(timer);
-       if(!response.ok) throw new Error('HTTP '+response.status);
+       const response=await fetch('/menu-parts/'+names[index]+'?release=20261214-1',{cache:'force-cache',credentials:'same-origin'});
+       if(!response.ok)throw new Error('HTTP '+response.status);
        const value=await response.text();
-       if(!value || value.length<1000) throw new Error('ملف فارغ أو غير مكتمل');
-       chunks[index]=value;
-       completed++;
-       if(progress) progress.textContent=completed+'/20';
+       if(!value||value.length<1000)throw new Error('ملف فارغ أو غير مكتمل');
+       chunks[index]=value;completed++;
+       if(progress)progress.textContent=completed+'/20';
+       if(fill)fill.style.width=(completed/20*100)+'%';
+       flushReady();
        return;
      }catch(error){
        lastError=error;
-       await new Promise(resolve=>setTimeout(resolve,700*attempt));
+       await new Promise(resolve=>setTimeout(resolve,500*attempt));
      }
    }
    throw new Error(names[index]+': '+(lastError?.message||'فشل الاتصال'));
@@ -30,10 +56,8 @@
  try{
    let next=0;
    async function worker(){while(true){const i=next++;if(i>=names.length)return;await getPart(i);}}
-   await Promise.all(Array.from({length:names.length},()=>worker()));
-   const html=chunks.join('');
-   if(!html.includes('<html') || !html.includes('</html>')) throw new Error('محتوى المنيو غير مكتمل');
-   document.open();document.write(html);document.close();
+   await Promise.all(Array.from({length:20},()=>worker()));
+   if(!documentFinished)throw new Error('محتوى المنيو غير مكتمل');
    const installBellaBrand=()=>{
      const container=document.querySelector('.gWnX9a_container');
      const paper=container?.querySelector('.gWnX9a_paper');
@@ -57,9 +81,17 @@
      container.querySelectorAll('.gWnX9a_header,.gWnX9a_footer').forEach(el=>el.remove());
      return true;
    };
-   if(!installBellaBrand()){const observer=new MutationObserver(()=>{if(installBellaBrand())observer.disconnect()});observer.observe(document.documentElement,{childList:true,subtree:true});setTimeout(()=>observer.disconnect(),15000);}
+   if(!installBellaBrand()){
+     const observer=new MutationObserver(()=>{if(installBellaBrand())observer.disconnect()});
+     observer.observe(document.documentElement,{childList:true,subtree:true});
+     setTimeout(()=>observer.disconnect(),15000);
+   }
  }catch(error){
-   document.open();document.write('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="font-family:Arial;text-align:center;padding:40px;color:#54172d;background:#f8e8ed"><h3>تعذر تحميل قائمة Bella Roses</h3><p>'+String(error.message||error).replace(/[<>&]/g,'')+'</p><button onclick="location.reload()">إعادة المحاولة</button></body></html>');document.close();
+   document.open();
+   document.write('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="font-family:Arial;text-align:center;padding:40px;color:#54172d;background:#f8e8ed"><h3>تعذر تحميل قائمة Bella Roses</h3><p>'+String(error.message||error).replace(/[<>&]/g,'')+'</p><button onclick="location.reload()">إعادة المحاولة</button></body></html>');
+   document.close();
  }
 })();
-</script></body></html>
+</script>
+</body>
+</html>
