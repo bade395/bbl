@@ -8,3 +8,61 @@ function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 function render(){const items=[...cart.values()],count=items.reduce((n,x)=>n+x.qty,0),total=items.reduce((n,x)=>n+x.qty*x.price,0);$('washna-cart-count').textContent=count;$('washna-cart-items').innerHTML=items.length?items.map(x=>'<div class="washna-cart-line"><div><div class="washna-cart-name">'+esc(x.name)+'</div><div class="washna-cart-sub">'+esc(x.category)+' · '+money(x.price)+'</div></div><div class="washna-cart-qty"><button type="button" data-change="-1" data-key="'+esc(x.category+'::'+x.name)+'">−</button><b>'+x.qty+'</b><button type="button" data-change="1" data-key="'+esc(x.category+'::'+x.name)+'">+</button></div></div>').join(''):'<p style="text-align:center;color:#888;padding:24px">السلة فارغة — أضف الأصناف التي تريدها.</p>';$('washna-cart-sum').textContent=money(total);$('washna-cart-items').querySelectorAll('[data-change]').forEach(b=>b.addEventListener('click',()=>{const x=cart.get(b.dataset.key);if(!x)return;x.qty+=Number(b.dataset.change);if(x.qty<=0)cart.delete(b.dataset.key);render()}))}
 $('washna-cart-fab').addEventListener('click',()=>$('washna-cart-layer').classList.add('open'));$('washna-cart-close').addEventListener('click',()=>$('washna-cart-layer').classList.remove('open'));$('washna-cart-layer').addEventListener('click',e=>{if(e.target===$('washna-cart-layer'))$('washna-cart-layer').classList.remove('open')});
 $('washna-cart-send').addEventListener('click',async()=>{const items=[...cart.values()],table=$('washna-table').value.trim(),note=$('washna-note').value.trim(),btn=$('washna-cart-send'),msg=$('washna-cart-msg');if(!items.length){msg.textContent='السلة فارغة.';return}if(!table){msg.textContent='من فضلك أدخل رقم الطاولة.';$('washna-table').focus();return}btn.disabled=true;btn.textContent='جارٍ إرسال الطلب...';msg.textContent='يتم إرسال الطلب إلى الكاشير...';try{const d=new Date(),date=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');const response=await fetch('/api/bella-order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({date,paymentMethod:'نقدي',status:'open',ownerKey,tableNumber:table,desc:'طلب QR - وشنة النرجس'+(note?' | '+note:''),items:items.map(x=>({itemName:x.name,category:x.category,quantity:x.qty,unitPrice:x.price}))})});const raw=await response.text();let data;try{data=JSON.parse(raw)}catch{throw new Error('استجابة غير مفهومة من Bella ERP (HTTP '+response.status+')')}if(!response.ok||!data.ok)throw new Error(data.error||'تعذر تسجيل الطلب');cart.clear();$('washna-table').value='';$('washna-note').value='';render();msg.textContent='تم إرسال الطلب بنجاح إلى الكاشير. رقم الفاتورة: '+(data.invoiceNo||data.id||'—')}catch(err){msg.textContent=err.message||'حدث خطأ أثناء الإرسال.'}finally{btn.disabled=false;btn.textContent='إرسال الطلب للكاشير'}});render()})();</script>
+<style id="washna-category-navigation-fix">
+html{scroll-behavior:smooth}
+.jvr85G_wrapper{scroll-margin-top:120px}
+</style>
+<script id="washna-category-navigation-fix-script">
+(()=> {
+  const clean = value => String(value || '').replace(/\\s+/g,' ').trim();
+  const tabs = Array.from(document.querySelectorAll('._54Ia3G_tab'));
+  const sections = Array.from(document.querySelectorAll('.jvr85G_wrapper'));
+  if (!tabs.length || !sections.length) return;
+
+  const getLabel = element => clean(element.querySelector('p')?.textContent || element.textContent);
+  const findSection = label => sections.find(section =>
+    getLabel(section.querySelector('.jvr85G_category')) === label
+  );
+
+  tabs.forEach(tab => {
+    tab.setAttribute('type','button');
+    tab.addEventListener('click', event => {
+      event.preventDefault();
+      const target = findSection(getLabel(tab));
+      if (!target) return;
+      const stickyBar = document.querySelector('._54Ia3G_container');
+      const stickyTop = stickyBar ? stickyBar.getBoundingClientRect().top + stickyBar.offsetHeight : 90;
+      const top = target.getBoundingClientRect().top + window.scrollY - stickyTop - 12;
+      window.scrollTo({top:Math.max(0,top),behavior:'smooth'});
+      tabs.forEach(item => {
+        item.classList.toggle('_54Ia3G_tabSelected', item === tab);
+        item.setAttribute('aria-selected', item === tab ? 'true' : 'false');
+      });
+    }, {passive:false});
+  });
+
+  let ticking = false;
+  window.addEventListener('scroll', () => {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(() => {
+      const stickyBar = document.querySelector('._54Ia3G_container');
+      const marker = (stickyBar?.getBoundingClientRect().bottom || 100) + 18;
+      let active = sections[0];
+      for (const section of sections) {
+        if (section.getBoundingClientRect().top <= marker) active = section;
+        else break;
+      }
+      if (active) {
+        const label = getLabel(active.querySelector('.jvr85G_category'));
+        tabs.forEach(tab => {
+          const selected = getLabel(tab) === label;
+          tab.classList.toggle('_54Ia3G_tabSelected', selected);
+          tab.setAttribute('aria-selected', selected ? 'true' : 'false');
+        });
+      }
+      ticking = false;
+    });
+  }, {passive:true});
+})();
+</script>
