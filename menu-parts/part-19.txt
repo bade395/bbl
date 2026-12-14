@@ -211,6 +211,28 @@ html .root-container,body .root-container{background-color:#f7e6e9!important;bac
    const tab=prototype.cloneNode(true);tab.textContent=name;tab.classList.toggle('_54Ia3G_tabSelected',index===0);tab.setAttribute('role','button');tab.setAttribute('aria-selected',index===0?'true':'false');tab.style.cursor='pointer';host.appendChild(tab);
   });
  };
+ const subcategoryOf=item=>{
+  const raw=item.subcategory??item.subCategory??item.sub_category??item.subcategoryName??item.subCategoryName??item.sub_category_name??item.childCategory??item.child_category??item.category2??item.categoryName;
+  if(raw&&typeof raw==='object')return clean(raw.name||raw.title||raw.label);
+  return clean(raw);
+ };
+ const iconFor=name=>{
+  const n=clean(name).toLowerCase();
+  if(/سلط|salad/.test(n))return '🥗';
+  if(/شورب|soup/.test(n))return '🍲';
+  if(/برجر|برغر|burger/.test(n))return '🍔';
+  if(/بيتزا|pizza/.test(n))return '🍕';
+  if(/حلوي|حلو|كيك|dessert|cake/.test(n))return '🍰';
+  if(/ساندوتش|ساندويتش|سندوتش|sandwich/.test(n))return '🥪';
+  if(/باستا|مكرون|pasta/.test(n))return '🍝';
+  if(/دجاج|فراخ|chicken/.test(n))return '🍗';
+  if(/لحم|لحوم|steak|meat/.test(n))return '🥩';
+  if(/سمك|بحر|seafood|fish/.test(n))return '🐟';
+  if(/ارز|أرز|رز|rice/.test(n))return '🍚';
+  if(/مخبوز|معجن|خبز|bakery/.test(n))return '🥐';
+  if(/فطور|إفطار|breakfast/.test(n))return '🍳';
+  return '🌸';
+ };
  const renderItems=items=>{
   const oldSections=[...document.querySelectorAll('.jvr85G_wrapper')].filter(x=>x.querySelector('.jvr85G_category'));
   if(!oldSections.length)return;
@@ -222,18 +244,38 @@ html .root-container,body .root-container{background-color:#f7e6e9!important;bac
   const fragment=document.createDocumentFragment();
   [...groups.entries()].forEach(([category,products])=>{
    const section=document.createElement('div');section.className='jvr85G_wrapper bella-erp-category';
-   section.innerHTML='<div class="jvr85G_category"><div>'+esc(category)+'</div></div><div class="jvr85G_list jvr85G_gridView"><div class="MuiGrid-root MuiGrid-container MuiGrid-direction-xs-row MuiGrid-spacing-xs-2 GofyIq_products GofyIq_gridView GofyIq_v2"></div></div>';
-   const grid=section.querySelector('.GofyIq_products');
-   products.forEach((item,index)=>{
-    const card=template.cloneNode(true),button=card.querySelector('[data-qr-add]'),title=card.querySelector('.fDZMyq_title'),description=card.querySelector('.fDZMyq_description'),price=card.querySelector('.fDZMyq_priceContainer'),img=card.querySelector('.fDZMyq_media'),image=item.image||item.imageUrl||images.get(clean(item.name));
-    card.classList.toggle('GofyIq_odd',index%2===0);card.classList.toggle('GofyIq_even',index%2===1);
-    if(title)title.textContent=item.name;
-    if(description){description.textContent=item.description||'';if(!item.description)description.style.display='none';}
-    if(price)price.textContent=money(item.price);
-    if(img&&image){img.src=image;img.loading='lazy';img.alt=item.name;}
-    else {const imageBox=card.querySelector('.fDZMyq_imageContainer');if(imageBox)imageBox.remove();}
-    if(button){button.dataset.name=item.name;button.dataset.category=category;button.dataset.price=String(Number(item.price));button.setAttribute('aria-label','إضافة '+item.name);}
-    grid.appendChild(card);
+   const subgroups=new Map();
+   products.forEach(item=>{const sub=subcategoryOf(item)||'أصناف متنوعة';if(!subgroups.has(sub))subgroups.set(sub,[]);subgroups.get(sub).push(item)});
+   section.innerHTML='<div class="jvr85G_category"><div>'+esc(category)+'</div></div>';
+   const nav=document.createElement('div');nav.className='bella-subcategory-nav';nav.setAttribute('aria-label','التصنيفات الفرعية - '+category);
+   subgroups.forEach((subProducts,sub)=>{
+    const chip=document.createElement('button');chip.type='button';chip.className='bella-subcategory-chip';
+    chip.innerHTML='<span class="bella-subcategory-icon" aria-hidden="true">'+iconFor(sub)+'</span><span>'+esc(sub)+'</span>';
+    chip.addEventListener('click',()=>{
+     const target=[...section.querySelectorAll('.bella-subcategory-section')].find(node=>node.dataset.bellaSubcategory===sub);
+     if(target)target.scrollIntoView({behavior:'smooth',block:'start'});
+    });
+    nav.appendChild(chip);
+   });
+   if(products.some(subcategoryOf))section.appendChild(nav);
+   subgroups.forEach((subProducts,sub)=>{
+    const subSection=document.createElement('div');subSection.className='bella-subcategory-section';subSection.dataset.bellaSubcategory=sub;
+    const heading=document.createElement('div');heading.className='bella-subcategory-title';heading.textContent=sub;
+    const list=document.createElement('div');list.className='jvr85G_list jvr85G_gridView';
+    const grid=document.createElement('div');grid.className='MuiGrid-root MuiGrid-container MuiGrid-direction-xs-row MuiGrid-spacing-xs-2 GofyIq_products GofyIq_gridView GofyIq_v2';
+    list.appendChild(grid);subSection.append(heading,list);
+    subProducts.forEach((item,index)=>{
+     const card=template.cloneNode(true),button=card.querySelector('[data-qr-add]'),title=card.querySelector('.fDZMyq_title'),description=card.querySelector('.fDZMyq_description'),price=card.querySelector('.fDZMyq_priceContainer'),img=card.querySelector('.fDZMyq_media'),image=item.image||item.imageUrl||item.image_url||images.get(clean(item.name));
+     card.classList.toggle('GofyIq_odd',index%2===0);card.classList.toggle('GofyIq_even',index%2===1);
+     if(title)title.textContent=item.name;
+     if(description){description.textContent=item.description||'';if(!item.description)description.style.display='none';}
+     if(price)price.textContent=money(item.price);
+     if(img&&image){img.src=image;img.loading='lazy';img.alt=item.name;}
+     else {const imageBox=card.querySelector('.fDZMyq_imageContainer');if(imageBox)imageBox.remove();}
+     if(button){button.dataset.name=item.name;button.dataset.category=category;button.dataset.price=String(Number(item.price));button.setAttribute('aria-label','إضافة '+item.name);}
+     grid.appendChild(card);
+    });
+    section.appendChild(subSection);
    });
    fragment.appendChild(section);
   });
