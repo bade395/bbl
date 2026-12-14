@@ -11,7 +11,7 @@
      try{
        const controller=new AbortController();
        const timer=setTimeout(()=>controller.abort(),30000);
-       const response=await fetch('/menu-parts/'+names[index]+'?release=20261213-6',{cache:'force-cache',credentials:'same-origin',signal:controller.signal});
+       const response=await fetch('/menu-parts/'+names[index]+'?release=20261215-1',{cache:'force-cache',credentials:'same-origin',signal:controller.signal});
        clearTimeout(timer);
        if(!response.ok) throw new Error('HTTP '+response.status);
        const value=await response.text();
@@ -43,15 +43,25 @@
      style.id='bella-roses-menu-brand-style';
      style.textContent=`
        .gWnX9a_container>.gWnX9a_header,.gWnX9a_container>.gWnX9a_footer{display:none!important}
-       .bella-roses-brand{width:100%;box-sizing:border-box;display:flex;justify-content:center;align-items:center;text-align:center;background:#f8e8ed;color:#54172d;padding:18px 12px;direction:ltr}
+       .bella-roses-brand{width:100%;box-sizing:border-box;display:flex;justify-content:center;align-items:center;text-align:center;background:linear-gradient(135deg,#fff8fa 0%,#f8e8ed 55%,#f2dce4 100%);color:#54172d;padding:18px 12px;direction:ltr}
+       .bella-roses-brand .bella-logo-lockup{display:flex;align-items:center;justify-content:center;gap:11px}
+       .bella-roses-brand .bella-rose-mark{width:48px;height:48px;flex:none;filter:drop-shadow(0 3px 5px rgba(84,23,45,.12))}
        .bella-roses-brand .bella-wordmark{font-family:Georgia,'Times New Roman',serif;font-size:clamp(23px,5vw,30px);font-weight:700;letter-spacing:3px;line-height:1.15;color:#54172d}
        .bella-roses-brand .bella-descriptor{font-family:Arial,sans-serif;font-size:10px;letter-spacing:3px;margin-top:5px;color:#8e3b58}
        .bella-roses-brand.bottom{padding-top:20px;padding-bottom:28px}
+       .bella-subcategory-nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:10px;padding:14px 16px 18px;background:linear-gradient(180deg,#fffafd,#fff)}
+       .bella-subcategory-chip{appearance:none;border:1px solid #ead3dc;background:#fff;border-radius:16px;min-height:94px;padding:10px 7px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;color:#54172d;font:600 12px/1.35 Arial,sans-serif;cursor:pointer;box-shadow:0 3px 12px rgba(84,23,45,.055);transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+       .bella-subcategory-chip:active{transform:scale(.97)}
+       .bella-subcategory-chip:hover,.bella-subcategory-chip:focus-visible{border-color:#b97891;box-shadow:0 5px 16px rgba(84,23,45,.12);outline:none}
+       .bella-subcategory-chip .bella-subcategory-icon{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:#f8e8ed;font-size:23px}
+       .bella-subcategory-title{font-size:16px;font-weight:700;color:#54172d;padding:12px 16px 2px;background:#fff}
+       .bella-subcategory-section{scroll-margin-top:18px;background:#fff}
+       @media(max-width:420px){.bella-subcategory-nav{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding-inline:12px}.bella-subcategory-chip{min-height:88px;border-radius:14px;font-size:11px}.bella-subcategory-chip .bella-subcategory-icon{width:38px;height:38px;font-size:21px}}
        body{background:#f8e8ed!important}
      `;
      (document.head||document.documentElement).appendChild(style);
      const brand=document.createElement('div');brand.className='bella-roses-brand';brand.setAttribute('role','img');brand.setAttribute('aria-label','BELLA ROSES Café and Restaurant');
-     brand.innerHTML='<div><div class="bella-wordmark">BELLA ROSES</div><div class="bella-descriptor">CAFÉ &amp; RESTAURANT</div></div>';
+     brand.innerHTML='<div class="bella-logo-lockup"><svg class="bella-rose-mark" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 55C15 48 9 36 16 25c4-7 12-8 16-2 4-6 12-5 16 2 7 11 1 23-16 30Z" fill="#f1d5df" stroke="#8e3b58" stroke-width="1.8"/><path d="M32 48c-9-5-12-12-7-18 3-4 6-3 7 1 2-4 5-5 8-1 5 6 2 13-8 18Z" fill="#b97891"/><path d="M32 45c-4-4-4-8 0-11 4 3 4 7 0 11Z" fill="#f8e8ed"/><path d="M31 53c-2 4-6 6-11 6m13-6c2 4 6 6 11 6" fill="none" stroke="#6d7d52" stroke-width="2" stroke-linecap="round"/></svg><div><div class="bella-wordmark">BELLA ROSES</div><div class="bella-descriptor">CAFÉ &amp; RESTAURANT</div></div></div>';
      const bottom=brand.cloneNode(true);bottom.classList.add('bottom');
      container.insertBefore(brand,paper);paper.insertAdjacentElement('afterend',bottom);
      container.querySelectorAll('.gWnX9a_header,.gWnX9a_footer').forEach(el=>el.remove());
